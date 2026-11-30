@@ -22,16 +22,16 @@ public class ProdutoMock {
             return;
 
         produtoRepository.saveAll(List.of(
-            produto("Furadeira de Impacto 650W", "Furadeira profissional com maleta", 25, "389.90", "45.00", StatusProduto.DISPONIVEL),
-            produto("Andaime Tubular 1,5m", "Modulo de andaime galvanizado", 60, "720.00", "35.00", StatusProduto.DISPONIVEL),
-            produto("Betoneira 400L", "Betoneira motor eletrico 2CV", 8, "3250.00", "180.00", StatusProduto.DISPONIVEL),
-            produto("Serra Circular 7 1/4", "Serra circular 1800W", 15, "529.90", "60.00", StatusProduto.DISPONIVEL),
-            produto("Compactador de Solo", "Compactador a gasolina 5,5HP", 4, "5890.00", "320.00", StatusProduto.DISPONIVEL),
-            produto("Gerador 5kVA", "Gerador diesel monofasico", 3, "8900.00", "450.00", StatusProduto.DISPONIVEL),
-            produto("Lavadora de Alta Pressao", "Lavadora 2200 PSI", 12, "1190.00", "90.00", StatusProduto.DISPONIVEL),
-            produto("Martelete Rompedor 10kg", "Martelete SDS Max", 0, "2780.00", "210.00", StatusProduto.INDISPONIVEL),
-            produto("Escada Extensivel 7m", "Escada de aluminio", 1, "950.00", "55.00", StatusProduto.DISPONIVEL),
-            produto("Talhadeira Manual (linha antiga)", "Descontinuada", 2, "49.90", "5.00", StatusProduto.DESATIVADO)
+            produto("Notebook Dell Latitude 14", "Notebook corporativo i5 com 16GB de RAM", 25, "3890.00", "145.00", StatusProduto.DISPONIVEL),
+            produto("Monitor LG 24", "Monitor IPS Full HD 24 polegadas", 60, "720.00", "35.00", StatusProduto.DISPONIVEL),
+            produto("Impressora Multifuncional HP", "Impressora laser colorida com scanner", 8, "3250.00", "180.00", StatusProduto.DISPONIVEL),
+            produto("Teclado Mecanico Logitech", "Teclado ABNT2 com iluminacao", 15, "529.90", "60.00", StatusProduto.DISPONIVEL),
+            produto("Projetor Epson PowerLite", "Projetor Full HD 3500 lumens", 4, "5890.00", "320.00", StatusProduto.DISPONIVEL),
+            produto("Nobreak APC 1500VA", "Nobreak senoidal 1500VA", 3, "1890.00", "90.00", StatusProduto.DISPONIVEL),
+            produto("Webcam Logitech C920", "Webcam Full HD 1080p", 12, "590.00", "25.00", StatusProduto.DISPONIVEL),
+            produto("Headset Jabra Evolve 40", "Headset com cancelamento de ruido", 0, "780.00", "40.00", StatusProduto.INDISPONIVEL),
+            produto("Dock Station USB-C", "Dock station 12 em 1", 1, "950.00", "55.00", StatusProduto.DISPONIVEL),
+            produto("Telefone IP (linha antiga)", "Descontinuado", 2, "49.90", "5.00", StatusProduto.DESATIVADO)
         ));
     }
 
