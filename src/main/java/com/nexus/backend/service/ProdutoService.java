@@ -60,6 +60,19 @@ public class ProdutoService {
         return produtoMapper.toDTO(produtos);
     }
 
+    public List<ProdutoListarResponse> listarDesativados() {
+        return produtoMapper.toDTO(produtoRepository.findDesativados());
+    }
+
+    @Transactional
+    public ProdutoListarResponse reativar(Long idProduto) {
+        Produto produto = produtoRepository.findDesativadoById(idProduto).orElseThrow(() -> new ProdutoNotFoundException(idProduto));
+
+        produtoRepository.reativar(idProduto);
+
+        return produtoMapper.toListarDTO(produto);
+    }
+
     public List<ItemPedidoListarAlugueisResponse> listarAlugados() {
         List<ItemPedido> itensPedidosAluguel = itemPedidoRepository.findByisAluguelTrue();
         return itemPedidoMapper.toAluguelDTO(itensPedidosAluguel);

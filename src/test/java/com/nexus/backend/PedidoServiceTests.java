@@ -36,6 +36,7 @@ public class PedidoServiceTests {
         PedidoEditarRequest fixturePedidoEditar = new PedidoEditarRequest("Nova descrição",  
         null, 
         null, 
+        null, 
         null);
 
         when(pedidoRepository.findById(9L)).thenReturn(Optional.empty());
@@ -48,6 +49,7 @@ public class PedidoServiceTests {
     void editarPedidoShouldBlockWhenStatusIsntPendente() {
 
         PedidoEditarRequest fixturePedidoEditar = new PedidoEditarRequest("Nova descrição", 
+        null, 
         null, 
         null, 
         null);
@@ -76,6 +78,7 @@ public class PedidoServiceTests {
         
         null, 
         ModalidadePagamento.A_PRAZO, 
+        null,
         null);
 
         Pedido pedidoFixture = new Pedido(

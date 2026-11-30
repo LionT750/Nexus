@@ -173,8 +173,9 @@ public class SolicitacaoAuthTests {
     void colaboradorCriadoPelaApiMustAuthenticate() throws Exception {
 
         mockMvc.perform(post("/colaboradores")
+                .header(HttpHeaders.AUTHORIZATION, credenciaisBasicas("gerente.auth", "senha123"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Novo Financeiro\",\"cpf\":\"11144477735\","
+                .content("{\"name\":\"Novo Financeiro\",\"cpf\":\"39876543253\","
                     + "\"email\":\"novo.financeiro@nexus.com\",\"username\":\"novo.financeiro\","
                     + "\"password\":\"senha123\",\"tipoColaborador\":\"FINANCEIRO\"}"))
             .andExpect(status().isCreated())

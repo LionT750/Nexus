@@ -99,7 +99,6 @@ public class SolicitacaoCreditoTests {
 
         when(pedidoRepository.findById(9L)).thenReturn(Optional.of(pedidoFixture));
         when(colaboradorRepository.findByUsername("juliana.prado")).thenReturn(Optional.of(financeiro));
-        when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
 
         pedidoService.resolverSolicitacaoCredito(9L, "juliana.prado", fixtureResolucao);
 

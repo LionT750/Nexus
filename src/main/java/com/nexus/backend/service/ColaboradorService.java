@@ -44,8 +44,15 @@ public class ColaboradorService {
         if (colaboradorDesativadoPorEmail.isPresent())
             throw new ColaboradorDesativadoException(colaboradorDesativadoPorEmail.get().getId());
 
+        Optional<Colaborador> colaboradorDesativadoPorCpf = colaboradorRepository.findDesativadoByCpf(novoColaborador.cpf());
+        if (colaboradorDesativadoPorCpf.isPresent())
+            throw new ColaboradorDesativadoException(colaboradorDesativadoPorCpf.get().getId());
+
         if (colaboradorRepository.existsByName(novoColaborador.name()))
             throw new ColaboradorAlreadyCadastradoException(novoColaborador.name());
+
+        if (colaboradorRepository.existsByCpf(novoColaborador.cpf()))
+            throw new CpfJaCadastradoOutroColaboradorException(novoColaborador.cpf());
 
         if (colaboradorRepository.existsByEmail(novoColaborador.email()))
             throw new EmailJaCadastradoOutroColaboradorException(novoColaborador.email());

@@ -47,6 +47,11 @@ public class ProdutoRestController {
         return produtoService.listar();
     }
 
+    @GetMapping("/desativados")
+    public List<ProdutoListarResponse> listarDesativados() {
+        return produtoService.listarDesativados();
+    }
+
     @GetMapping("/listarAlugados")
     public List<ItemPedidoListarAlugueisResponse> listarAlugados() {
         return produtoService.listarAlugados();
@@ -65,6 +70,11 @@ public class ProdutoRestController {
     @DeleteMapping("/{id}")
     public ProdutoDeletarResponse deletar(@PathVariable Long id) {
         return produtoService.deletar(id);
+    }
+
+    @PutMapping("/{id}/reativar")
+    public ProdutoListarResponse reativar(@PathVariable Long id) {
+        return produtoService.reativar(id);
     }
     
 }

@@ -27,6 +27,10 @@ public record PedidoDetailResponse(
 
     LocalDate dataVencimento,
 
+    LocalDate dataAtualizacaoDesconto,
+
+    LocalDate dataAtualizacaoCredito,
+
     StatusPedido statusPedido,
 
     StatusAprovacaoDesconto statusAprovacaoDesconto,

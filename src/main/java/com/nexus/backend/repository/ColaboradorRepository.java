@@ -25,6 +25,9 @@ public interface ColaboradorRepository extends JpaRepository<Colaborador, Long>{
     @Query(value = "select * from colaborador where name = :name and excluido = true", nativeQuery = true)
     Optional<Colaborador> findDesativadoByName(@Param("name") String name);
 
+    @Query(value = "select * from colaborador where cpf = :cpf and excluido = true", nativeQuery = true)
+    Optional<Colaborador> findDesativadoByCpf(@Param("cpf") String cpf);
+
     @Query(value = "select * from colaborador where email = :email and excluido = true", nativeQuery = true)
     Optional<Colaborador> findDesativadoByEmail(@Param("email") String email);
 

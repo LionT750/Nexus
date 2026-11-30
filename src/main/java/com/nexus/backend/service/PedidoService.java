@@ -57,8 +57,8 @@ import com.nexus.backend.exceptions.PedidoNaoPodeSerConcluidoException;
 import com.nexus.backend.exceptions.PedidoNaoPodeSerDeletadoException;
 import com.nexus.backend.exceptions.PedidoNaoPodeSerFinalizadoException;
 import com.nexus.backend.exceptions.PedidoNotFoundException;
-import com.nexus.backend.exceptions.PedidoRejeitadoPorFaltaDeLimiteDeCreditoException;
 import com.nexus.backend.exceptions.PedidoVencidoNaoPodeSerDeletadoException;
+import com.nexus.backend.exceptions.PedidoVencidoNaoPodeSerEditadoException;
 import com.nexus.backend.exceptions.SolicitacaoCreditoNaoPodeSerResolvidaException;
 import com.nexus.backend.exceptions.SolicitacaoDescontoNaoPodeSerResolvidaException;
 import com.nexus.backend.mappers.PedidoMapper;
@@ -106,7 +106,7 @@ public class PedidoService {
                 else if (novoPedido.descontoSolicitado().compareTo(BigDecimal.valueOf(0.05)) <= 0 && cliente.getClassificacao() == ClienteClassificao.VIP)
                 {
                     pedido.setDescontoAutorizado(BigDecimal.valueOf(0.05));
-                    pedido.setDataAtualizacaoDesconto(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+                    pedido.setDataAtualizacaoDesconto(hoje());
                     pedido.setStatusAprovacaoDesconto(StatusAprovacaoDesconto.APROVADO_AUTOMATICAMENTE);
                 }
                 else
@@ -156,6 +156,9 @@ public class PedidoService {
            if (pedido.getStatusPedido() != StatusPedido.PENDENTE)
             throw new PedidoJaPagoNaoPodeSerModificadoException();
 
+           if (estaVencido(pedido))
+               throw new PedidoVencidoNaoPodeSerEditadoException();
+
            Cliente cliente = pedido.getCliente();
            boolean eraAPrazo = pedido.getModalidadePagamento() == ModalidadePagamento.A_PRAZO;
            boolean tinhaCreditoPendente = pedido.getStatusAprovacaoCredito() == StatusAprovacaoCredito.PENDENTE;
@@ -163,12 +166,18 @@ public class PedidoService {
            ModalidadePagamento modalidade = dto.modalidadePagamento() == null
                    ? pedido.getModalidadePagamento()
                    : dto.modalidadePagamento();
+           LocalDate dataVencimento = dto.dataVencimento() == null
+                   ? pedido.getDataVencimento()
+                   : dto.dataVencimento();
 
-           if (modalidade == ModalidadePagamento.A_PRAZO && pedido.getDataVencimento() == null)
+           if (modalidade == ModalidadePagamento.A_PRAZO && dataVencimento == null)
                throw new DataVencimentoObrigatoriaException();
 
            if (modalidade == ModalidadePagamento.A_PRAZO && !eraAPrazo && validarSeClienteEhInadiplente(cliente))
                throw new ClienteInadimplenteNaoPodeAbrirPrazoException();
+
+           if (modalidade == ModalidadePagamento.A_PRAZO)
+               pedido.setDataVencimento(dataVencimento);
 
            if (modalidade == ModalidadePagamento.A_VISTA && eraAPrazo)
            {
@@ -203,7 +212,7 @@ public class PedidoService {
                            && descontoSolicitado.compareTo(BigDecimal.valueOf(0.05)) <= 0
                            && pedido.getStatusAprovacaoDesconto() != StatusAprovacaoDesconto.REPROVADO_INADIPLENCIA) {
                        pedido.setDescontoAutorizado(BigDecimal.valueOf(0.05));
-                       pedido.setDataAtualizacaoDesconto(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+                       pedido.setDataAtualizacaoDesconto(hoje());
                        pedido.setStatusAprovacaoDesconto(StatusAprovacaoDesconto.APROVADO_AUTOMATICAMENTE);
                    }
                    else if (pedido.getStatusAprovacaoDesconto() != StatusAprovacaoDesconto.REPROVADO_INADIPLENCIA) {
@@ -221,7 +230,7 @@ public class PedidoService {
 
                    else if (cliente.getClassificacao() == ClienteClassificao.VIP && descontoSolicitado.compareTo(BigDecimal.valueOf(0.05)) <= 0) {
                        pedido.setDescontoAutorizado(BigDecimal.valueOf(0.05));
-                       pedido.setDataAtualizacaoDesconto(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+                       pedido.setDataAtualizacaoDesconto(hoje());
                        pedido.setStatusAprovacaoDesconto(StatusAprovacaoDesconto.APROVADO_AUTOMATICAMENTE);
                    }
                }
@@ -257,7 +266,7 @@ public class PedidoService {
     }
 
     public List<PedidoListarResponse> listarPedidosVencidosEmAberto() {
-        return pedidoMapper.toListarDTO(pedidoRepository.findByDataVencimentoBeforeAndStatusPedido(LocalDate.now(), StatusPedido.PENDENTE));
+        return pedidoMapper.toListarDTO(pedidoRepository.findByDataVencimentoBeforeAndStatusPedido(hoje(), StatusPedido.PENDENTE));
     }
 
     public List<PedidoListarResponse> listarPedidosDoCliente(PedidoPorClienteRequest pedidoPorClienteRequest) {
@@ -310,7 +319,7 @@ public class PedidoService {
         return pedidoMapper.toListarCreditoDTO(pedidoRepository.findByStatusPedidoAndStatusAprovacaoCredito(StatusPedido.PENDENTE, StatusAprovacaoCredito.PENDENTE)); 
     }
 
-    @Transactional(noRollbackFor = PedidoRejeitadoPorFaltaDeLimiteDeCreditoException.class)
+    @Transactional
     public ResolverSolicitacaoDescontoResponse resolverSolicitacaoDesconto(Long idPedido, String usernameColaborador, ResolverSolicitacaoDescontoRequest resolverSolicitacaoDescontoRequest) {
 
         Pedido pedido = pedidoRepository.findById(idPedido).orElseThrow(() -> new PedidoNotFoundException(idPedido));
@@ -318,6 +327,9 @@ public class PedidoService {
 
         if (colaborador.getTipoColaborador() != TipoColaborador.GERENTE)
             throw new ColaboradorNaoEhGerenteException(colaborador.getName());
+
+        if (pedido.getStatusPedido() != StatusPedido.PENDENTE)
+            throw new SolicitacaoDescontoNaoPodeSerResolvidaException("A solicitacao de desconto nao pode ser resolvida pois o pedido nao esta pendente, status atual: " + pedido.getStatusPedido());
 
         if (pedido.getStatusAprovacaoDesconto() != StatusAprovacaoDesconto.PENDENTE)
             throw new SolicitacaoDescontoNaoPodeSerResolvidaException("A solicitacao de desconto nao pode ser resolvida pois nao esta pendente, status atual: " + pedido.getStatusAprovacaoDesconto());
@@ -328,18 +340,14 @@ public class PedidoService {
 
         pedido.setColaboradorDesconto(colaborador);
         pedido.setStatusAprovacaoDesconto(resolverSolicitacaoDescontoRequest.statusAprovacaoDesconto());
-        pedido.setDataAtualizacaoDesconto(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+        pedido.setDataAtualizacaoDesconto(hoje());
 
         if (pedido.getStatusAprovacaoDesconto() == StatusAprovacaoDesconto.APROVADO) {
             BigDecimal valorTotalAntesDoDesconto = pedido.getValorTotal();
 
             pedido.setDescontoAutorizado(pedido.getDescontoSolicitado());
             pedido.calcularEsetarValorTotal(pedido.getDescontoAutorizado());
-
-            if (pedido.getModalidadePagamento() == ModalidadePagamento.A_PRAZO) {
-                Cliente cliente = pedido.getCliente();
-                cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().add(valorTotalAntesDoDesconto.subtract(pedido.getValorTotal())));
-            }
+            ajustarLimiteAposMudancaDeValor(pedido, valorTotalAntesDoDesconto);
         }
 
          if (pedido.getStatusAprovacaoDesconto() == StatusAprovacaoDesconto.REPROVADO && pedido.getCliente().getClassificacao() == ClienteClassificao.VIP) {
@@ -347,11 +355,7 @@ public class PedidoService {
 
             pedido.setDescontoAutorizado(BigDecimal.valueOf(0.05));
             pedido.calcularEsetarValorTotal(pedido.getDescontoAutorizado());
-
-            if (pedido.getModalidadePagamento() == ModalidadePagamento.A_PRAZO) {
-                Cliente cliente = pedido.getCliente();
-                cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().add(valorTotalAntesDoDesconto.subtract(pedido.getValorTotal())));
-            }
+            ajustarLimiteAposMudancaDeValor(pedido, valorTotalAntesDoDesconto);
         }
 
 
@@ -359,7 +363,7 @@ public class PedidoService {
         return pedidoMapper.toResolverDescontoDTO(pedidoRepository.save(pedido));
     }
 
-    @Transactional(noRollbackFor = PedidoRejeitadoPorFaltaDeLimiteDeCreditoException.class)
+    @Transactional
     public ResolverSolicitacaoCreditoResponse resolverSolicitacaoCredito(Long idPedido, String usernameColaborador, ResolverSolicitacaoCreditoRequest resolverSolicitacaoCreditoRequest) {
 
         Pedido pedido = pedidoRepository.findById(idPedido).orElseThrow(() -> new PedidoNotFoundException(idPedido));
@@ -377,7 +381,7 @@ public class PedidoService {
 
         pedido.setColaboradorCredito(colaborador);
         pedido.setStatusAprovacaoCredito(resolverSolicitacaoCreditoRequest.statusAprovacaoCredito());
-        pedido.setDataAtualizacaoCredito(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+        pedido.setDataAtualizacaoCredito(hoje());
 
         if (pedido.getStatusAprovacaoCredito() == StatusAprovacaoCredito.APROVADO) {
             Cliente cliente = pedido.getCliente();
@@ -393,6 +397,7 @@ public class PedidoService {
         else {
             pedido.setStatusPedido(StatusPedido.REJEITADO);
             devolverEstoqueItens(pedido.getItemsPedido());
+            marcarAlugueisComoDevolvidos(pedido.getItemsPedido());
         }
 
         return pedidoMapper.toResolverCreditoDTO(pedidoRepository.save(pedido));
@@ -422,7 +427,10 @@ public class PedidoService {
 
         Pedido pedido = pedidoRepository.findById(idPedido).orElseThrow(() -> new PedidoNotFoundException(idPedido));
 
-        List<ItemPedido> alugueis = pedido.getItemsPedido().stream().filter(ItemPedido::isAluguel).toList();
+        if (pedido.getStatusPedido() == StatusPedido.REJEITADO)
+            throw new AluguelNaoPodeSerDevolvidoException("O pedido foi rejeitado e o estoque dos alugueis ja foi devolvido");
+
+        List<ItemPedido> alugueis =pedido.getItemsPedido().stream().filter(ItemPedido::isAluguel).toList();
 
         if (alugueis.isEmpty())
             throw new AluguelNaoPodeSerDevolvidoException("O pedido nao possui itens de aluguel para devolver");
@@ -434,7 +442,7 @@ public class PedidoService {
 
         for (ItemPedido item : alugueisParaDevolver) {
             item.getProduto().reporEstoque(item.getQuantidade());
-            item.setDataDevolucao(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+            item.setDataDevolucao(hoje());
         }
 
         validarPedidoNumEstadoValido(pedido);
@@ -531,7 +539,7 @@ public class PedidoService {
         if (pedido.getStatusPedido() != StatusPedido.PENDENTE)
             throw new PedidoNaoPodeSerDeletadoException(idPedido, String.valueOf(pedido.getStatusPedido()));
 
-        if (LocalDate.now().isAfter(pedido.getDataVencimento()))
+        if (estaVencido(pedido))
             throw new PedidoVencidoNaoPodeSerDeletadoException();
 
         devolverEstoqueItens(pedido.getItemsPedido());
@@ -552,13 +560,48 @@ public class PedidoService {
         }
     }
 
+    private void marcarAlugueisComoDevolvidos(List<ItemPedido> itens) {
+        for (ItemPedido item : itens) {
+            if (item.isAluguel() && item.getDataDevolucao() == null)
+                item.setDataDevolucao(hoje());
+        }
+    }
+
+    private void ajustarLimiteAposMudancaDeValor(Pedido pedido, BigDecimal valorTotalAnterior) {
+        if (pedido.getModalidadePagamento() != ModalidadePagamento.A_PRAZO)
+            return;
+
+        Cliente cliente = pedido.getCliente();
+
+        if (pedido.getStatusAprovacaoCredito() != StatusAprovacaoCredito.PENDENTE) {
+            cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().add(valorTotalAnterior.subtract(pedido.getValorTotal())));
+            return;
+        }
+
+        if (pedido.getValorTotal().compareTo(cliente.getLimiteDeCredito()) > 0) {
+            pedido.setValorCreditoSolicitado(pedido.getValorTotal().subtract(cliente.getLimiteDeCredito()));
+            return;
+        }
+
+        pedido.setStatusAprovacaoCredito(StatusAprovacaoCredito.NAO_SOLICITADO);
+        pedido.setValorCreditoSolicitado(null);
+        cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().subtract(pedido.getValorTotal()));
+    }
+
+    private boolean estaVencido(Pedido pedido) {
+        return pedido.getModalidadePagamento() == ModalidadePagamento.A_PRAZO
+                && pedido.getDataVencimento() != null
+                && hoje().isAfter(pedido.getDataVencimento());
+    }
+
+    private LocalDate hoje() {
+        return LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+    }
+
 
 
 
     public void validarPedidoNumEstadoValido(Pedido pedido) {
-
-        Cliente cliente = clienteRepository.findById(pedido.getCliente().getId()).orElseThrow(() -> new ClienteNotFoundException(pedido.getCliente().getId()));
-
 
         //Aqui validamos se o desconto solicitado foi um valor válido exato. Ou 0, ou 5%, ou 10%, ou 15%
         if (!(pedido.getDescontoSolicitado().compareTo(BigDecimal.ZERO) == 0 ||
@@ -584,24 +627,10 @@ public class PedidoService {
         || pedido.getStatusAprovacaoCredito() == StatusAprovacaoCredito.REPROVADO)
         && pedido.getColaboradorCredito() == null)
             throw new PedidoNaoPodeSerConcluidoException("O pedido nao pode ser concluido pois a solicitacao de credito aprovada/reprovada nao possui um colaborador especificado");
-
-
-        if ((pedido.getStatusAprovacaoDesconto() != StatusAprovacaoDesconto.APROVADO_AUTOMATICAMENTE && pedido.getStatusAprovacaoDesconto() != StatusAprovacaoDesconto.PENDENTE) &&
-            pedido.getStatusAprovacaoCredito() != StatusAprovacaoCredito.PENDENTE &&
-            pedido.getStatusAprovacaoCredito() != StatusAprovacaoCredito.APROVADO &&
-            pedido.getStatusPedido() == StatusPedido.PENDENTE &&
-            pedido.getValorTotal().compareTo(cliente.getLimiteDeCredito()) > 0)
-        {
-            pedido.setStatusPedido(StatusPedido.REJEITADO);
-            cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().add(pedido.getValorTotal()));
-            throw new PedidoRejeitadoPorFaltaDeLimiteDeCreditoException();
-        }
-
-
-}
+    }
 
     public boolean validarSeClienteEhInadiplente(Cliente cliente)  {
-        return pedidoRepository.existsByDataVencimentoBeforeAndStatusPedidoAndClienteId(LocalDate.now(), StatusPedido.PENDENTE, cliente.getId());
+        return pedidoRepository.existsByDataVencimentoBeforeAndStatusPedidoAndClienteId(hoje(), StatusPedido.PENDENTE, cliente.getId());
     }
 
     public BigDecimal gerarDescontoSolicitadoBaseadoClassificacaoCliente(PedidoCriarRequest novoPedido, Cliente cliente) {

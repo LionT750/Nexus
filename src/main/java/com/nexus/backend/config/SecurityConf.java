@@ -28,6 +28,8 @@ import tools.jackson.databind.ObjectMapper;
 @RequiredArgsConstructor
 public class SecurityConf {
 
+    private static final String ROTAS_COLABORADORES = "/colaboradores/**";
+
     private final ObjectMapper objectMapper;
 
     @Bean
@@ -41,6 +43,9 @@ public class SecurityConf {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.PUT, "/pedidos/*/desconto").hasRole("GERENTE")
                 .requestMatchers(HttpMethod.PUT, "/pedidos/*/credito").hasRole("FINANCEIRO")
+                .requestMatchers(HttpMethod.POST, ROTAS_COLABORADORES).hasRole("GERENTE")
+                .requestMatchers(HttpMethod.PUT, ROTAS_COLABORADORES).hasRole("GERENTE")
+                .requestMatchers(HttpMethod.DELETE, ROTAS_COLABORADORES).hasRole("GERENTE")
                 .anyRequest().permitAll()
             )
             .httpBasic(basic -> basic.authenticationEntryPoint((request, response, exception) -> escreverErro(response,
