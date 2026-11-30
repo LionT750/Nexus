@@ -4,8 +4,12 @@ import org.hibernate.annotations.SoftDelete;
 import org.hibernate.validator.constraints.Length;
 import org.hibernate.validator.constraints.br.CPF;
 
+import com.nexus.backend.enums.TipoColaborador;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -40,5 +44,8 @@ public class Colaborador {
     @Column( unique = true)
     @Email
     private String email;
+
+    @Enumerated(EnumType.STRING)
+    private TipoColaborador tipoColaborador;
 
 }

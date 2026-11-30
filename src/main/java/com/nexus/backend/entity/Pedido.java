@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SoftDelete;
 
 import com.nexus.backend.enums.ModalidadePagamento;
+import com.nexus.backend.enums.StatusAprovacaoCredito;
 import com.nexus.backend.enums.StatusAprovacaoDesconto;
 import com.nexus.backend.enums.StatusPedido;
 
@@ -67,12 +68,20 @@ public class Pedido {
     @NotNull 
     private BigDecimal descontoSolicitado;
 
+    @DecimalMin("0.0")
+    private BigDecimal valorCreditoSolicitado;
+
+    private LocalDate dataAtualizacaoCredito;
+
 
     @Enumerated (EnumType.STRING)
     private StatusPedido statusPedido;
 
     @Enumerated (EnumType.STRING)
     private StatusAprovacaoDesconto statusAprovacaoDesconto;
+
+    @Enumerated (EnumType.STRING)
+    private StatusAprovacaoCredito statusAprovacaoCredito;
 
 
     @Enumerated (EnumType.STRING)
@@ -83,6 +92,9 @@ public class Pedido {
 
     @ManyToOne 
     private Colaborador colaboradorDesconto;
+
+    @ManyToOne 
+    private Colaborador colaboradorCredito;
 
     @OneToMany (mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemPedido> itemsPedido;

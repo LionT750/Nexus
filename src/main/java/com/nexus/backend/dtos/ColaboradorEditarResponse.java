@@ -1,8 +1,11 @@
 package com.nexus.backend.dtos;
 
+import com.nexus.backend.enums.TipoColaborador;
+
 public record ColaboradorEditarResponse (
     String name,
     String cpf,
-    String email) {
+    String email,
+    TipoColaborador tipoColaborador) {
     
 }

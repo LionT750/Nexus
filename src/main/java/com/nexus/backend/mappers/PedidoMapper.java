@@ -12,7 +12,9 @@ import com.nexus.backend.dtos.PedidoDetailResponse;
 import com.nexus.backend.dtos.PedidoDevolverResponse;
 import com.nexus.backend.dtos.PedidoFinalizarResponse;
 import com.nexus.backend.dtos.PedidoListarResponse;
+import com.nexus.backend.dtos.ResolverSolicitacaoCreditoResponse;
 import com.nexus.backend.dtos.ResolverSolicitacaoDescontoResponse;
+import com.nexus.backend.dtos.SolicitacaoCreditoListarResponse;
 import com.nexus.backend.dtos.SolicitacaoDescontoListarResponse;
 import com.nexus.backend.entity.ItemPedido;
 import com.nexus.backend.entity.Pedido;
@@ -25,11 +27,15 @@ public interface PedidoMapper{
     @Mapping (target = "statusPedido", ignore = true)
     @Mapping (target = "cliente", ignore = true)
     @Mapping (target = "colaboradorDesconto", ignore = true)
+    @Mapping (target = "colaboradorCredito", ignore = true)
     @Mapping (target = "itemsPedido", ignore = true)
     @Mapping( target = "valorTotal", ignore = true)
     @Mapping (target = "dataAtualizacaoDesconto", ignore = true)
+    @Mapping (target = "dataAtualizacaoCredito", ignore = true)
     @Mapping (target = "descontoAutorizado", ignore = true)
+    @Mapping (target = "valorCreditoSolicitado", ignore = true)
     @Mapping (target = "statusAprovacaoDesconto", ignore = true)
+    @Mapping (target = "statusAprovacaoCredito", ignore = true)
     Pedido toEntity(PedidoCriarRequest dto);
     
     @Mapping (source = "id", target = "codigoPedido")
@@ -51,6 +57,15 @@ public interface PedidoMapper{
     @Mapping (source = "cliente.cnpj", target = "cnpjCliente")
     @Mapping (source = "colaboradorDesconto.name", target = "nomeColaborador")
     ResolverSolicitacaoDescontoResponse toResolverDescontoDTO(Pedido pedido);
+
+    @Mapping (source = "cliente.cnpj", target = "cnpjCliente")
+    SolicitacaoCreditoListarResponse toCreditoDTO(Pedido pedido);
+
+    List<SolicitacaoCreditoListarResponse> toListarCreditoDTO(List<Pedido> pedidos);
+
+    @Mapping (source = "cliente.cnpj", target = "cnpjCliente")
+    @Mapping (source = "colaboradorCredito.name", target = "nomeColaborador")
+    ResolverSolicitacaoCreditoResponse toResolverCreditoDTO(Pedido pedido);
 
     List<PedidoListarResponse> toListarDTO(List<Pedido> pedidos);
 

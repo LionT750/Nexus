@@ -25,8 +25,11 @@ import com.nexus.backend.dtos.PedidoEditarRequest;
 import com.nexus.backend.dtos.PedidoFinalizarResponse;
 import com.nexus.backend.dtos.PedidoListarResponse;
 import com.nexus.backend.dtos.PedidoPorClienteRequest;
+import com.nexus.backend.dtos.ResolverSolicitacaoCreditoRequest;
+import com.nexus.backend.dtos.ResolverSolicitacaoCreditoResponse;
 import com.nexus.backend.dtos.ResolverSolicitacaoDescontoRequest;
 import com.nexus.backend.dtos.ResolverSolicitacaoDescontoResponse;
+import com.nexus.backend.dtos.SolicitacaoCreditoListarResponse;
 import com.nexus.backend.dtos.SolicitacaoDescontoListarResponse;
 import com.nexus.backend.entity.Cliente;
 import com.nexus.backend.entity.Colaborador;
@@ -35,13 +38,16 @@ import com.nexus.backend.entity.Pedido;
 import com.nexus.backend.entity.Produto;
 import com.nexus.backend.enums.ClienteClassificao;
 import com.nexus.backend.enums.ModalidadePagamento;
+import com.nexus.backend.enums.StatusAprovacaoCredito;
 import com.nexus.backend.enums.StatusAprovacaoDesconto;
 import com.nexus.backend.enums.StatusPedido;
+import com.nexus.backend.enums.TipoColaborador;
 import com.nexus.backend.exceptions.AluguelMustHaveAdataVencimentoException;
 import com.nexus.backend.exceptions.AluguelNaoPodeSerDevolvidoException;
 import com.nexus.backend.exceptions.ClienteInadimplenteNaoPodeAbrirPrazoException;
-import com.nexus.backend.exceptions.ClienteNaoPossuiLimiteSuficienteException;
 import com.nexus.backend.exceptions.ClienteNotFoundException;
+import com.nexus.backend.exceptions.ColaboradorNaoEhFinanceiroException;
+import com.nexus.backend.exceptions.ColaboradorNaoEhGerenteException;
 import com.nexus.backend.exceptions.ColaboradorNotFoundException;
 import com.nexus.backend.exceptions.DataVencimentoObrigatoriaException;
 import com.nexus.backend.exceptions.DescontoSolicitadoNaoSuportadoException;
@@ -53,6 +59,7 @@ import com.nexus.backend.exceptions.PedidoNaoPodeSerFinalizadoException;
 import com.nexus.backend.exceptions.PedidoNotFoundException;
 import com.nexus.backend.exceptions.PedidoRejeitadoPorFaltaDeLimiteDeCreditoException;
 import com.nexus.backend.exceptions.PedidoVencidoNaoPodeSerDeletadoException;
+import com.nexus.backend.exceptions.SolicitacaoCreditoNaoPodeSerResolvidaException;
 import com.nexus.backend.exceptions.SolicitacaoDescontoNaoPodeSerResolvidaException;
 import com.nexus.backend.mappers.PedidoMapper;
 import com.nexus.backend.repository.ClienteRepository;
@@ -87,6 +94,7 @@ public class PedidoService {
             pedido.setItemsPedido(itensPedidos);
             pedido.setModalidadePagamento(novoPedido.modalidadePagamento());
             pedido.setStatusPedido(StatusPedido.PENDENTE);
+            pedido.setStatusAprovacaoCredito(StatusAprovacaoCredito.NAO_SOLICITADO);
 
             if (!ehClienteInadiplente)
             {
@@ -121,11 +129,14 @@ public class PedidoService {
                 if (pedido.getDataVencimento() == null)
                     throw new DataVencimentoObrigatoriaException();
 
-                if ((pedido.getValorTotal().multiply(BigDecimal.valueOf(1.0).subtract(pedido.getDescontoSolicitado())).compareTo(cliente.getLimiteDeCredito()) > 0))
-                    throw new ClienteNaoPossuiLimiteSuficienteException(cliente.getLimiteDeCredito().toString());
+                if (pedido.getValorTotal().compareTo(cliente.getLimiteDeCredito()) > 0)
+                {
+                    pedido.setValorCreditoSolicitado(pedido.getValorTotal().subtract(cliente.getLimiteDeCredito()));
+                    pedido.setStatusAprovacaoCredito(StatusAprovacaoCredito.PENDENTE);
+                }
 
-
-                cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().subtract(pedido.getValorTotal()));
+                else
+                    cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().subtract(pedido.getValorTotal()));
             }
 
             else if (pedido.getModalidadePagamento() == ModalidadePagamento.A_PRAZO && ehClienteInadiplente) {
@@ -147,6 +158,7 @@ public class PedidoService {
 
            Cliente cliente = pedido.getCliente();
            boolean eraAPrazo = pedido.getModalidadePagamento() == ModalidadePagamento.A_PRAZO;
+           boolean tinhaCreditoPendente = pedido.getStatusAprovacaoCredito() == StatusAprovacaoCredito.PENDENTE;
            BigDecimal valorTotalAnterior = pedido.getValorTotal();
            ModalidadePagamento modalidade = dto.modalidadePagamento() == null
                    ? pedido.getModalidadePagamento()
@@ -159,7 +171,12 @@ public class PedidoService {
                throw new ClienteInadimplenteNaoPodeAbrirPrazoException();
 
            if (modalidade == ModalidadePagamento.A_VISTA && eraAPrazo)
+           {
                pedido.setDataVencimento(null);
+               pedido.setStatusAprovacaoCredito(StatusAprovacaoCredito.NAO_SOLICITADO);
+               pedido.setValorCreditoSolicitado(null);
+               pedido.setColaboradorCredito(null);
+           }
 
            if (dto.descricao() != null)
                pedido.setDescricao(dto.descricao());
@@ -212,14 +229,21 @@ public class PedidoService {
 
            pedido.calcularEsetarValorTotal(pedido.getDescontoAutorizado());
 
-           if (eraAPrazo)
+           if (eraAPrazo && !tinhaCreditoPendente)
                cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().add(valorTotalAnterior));
 
            if (modalidade == ModalidadePagamento.A_PRAZO) {
-               if (pedido.getValorTotal().compareTo(cliente.getLimiteDeCredito()) > 0)
-                   throw new ClienteNaoPossuiLimiteSuficienteException(cliente.getLimiteDeCredito().toString());
+               if (pedido.getValorTotal().compareTo(cliente.getLimiteDeCredito()) > 0) {
+                   pedido.setValorCreditoSolicitado(pedido.getValorTotal().subtract(cliente.getLimiteDeCredito()));
+                   pedido.setStatusAprovacaoCredito(StatusAprovacaoCredito.PENDENTE);
+                   pedido.setColaboradorCredito(null);
+               }
 
-               cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().subtract(pedido.getValorTotal()));
+               else {
+                   pedido.setStatusAprovacaoCredito(StatusAprovacaoCredito.NAO_SOLICITADO);
+                   pedido.setValorCreditoSolicitado(null);
+                   cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().subtract(pedido.getValorTotal()));
+               }
            }
 
            validarPedidoNumEstadoValido(pedido);
@@ -282,11 +306,18 @@ public class PedidoService {
         return pedidoMapper.toListarDescontoDTO(pedidoRepository.findByStatusPedidoAndStatusAprovacaoDesconto(StatusPedido.PENDENTE, StatusAprovacaoDesconto.PENDENTE)); 
     }
 
+    public List<SolicitacaoCreditoListarResponse> listarPedidosComSolicitacaoCreditoAberta() {
+        return pedidoMapper.toListarCreditoDTO(pedidoRepository.findByStatusPedidoAndStatusAprovacaoCredito(StatusPedido.PENDENTE, StatusAprovacaoCredito.PENDENTE)); 
+    }
+
     @Transactional(noRollbackFor = PedidoRejeitadoPorFaltaDeLimiteDeCreditoException.class)
     public ResolverSolicitacaoDescontoResponse resolverSolicitacaoDesconto(Long idPedido, ResolverSolicitacaoDescontoRequest resolverSolicitacaoDescontoRequest) {
 
         Pedido pedido = pedidoRepository.findById(idPedido).orElseThrow(() -> new PedidoNotFoundException(idPedido));
         Colaborador colaborador = colaboradorRepository.findById(resolverSolicitacaoDescontoRequest.idColaborador()).orElseThrow(() -> new ColaboradorNotFoundException(resolverSolicitacaoDescontoRequest.idColaborador().toString()));
+
+        if (colaborador.getTipoColaborador() != TipoColaborador.GERENTE)
+            throw new ColaboradorNaoEhGerenteException(colaborador.getName());
 
         if (pedido.getStatusAprovacaoDesconto() != StatusAprovacaoDesconto.PENDENTE)
             throw new SolicitacaoDescontoNaoPodeSerResolvidaException("A solicitacao de desconto nao pode ser resolvida pois nao esta pendente, status atual: " + pedido.getStatusAprovacaoDesconto());
@@ -326,6 +357,45 @@ public class PedidoService {
 
         validarPedidoNumEstadoValido(pedido);
         return pedidoMapper.toResolverDescontoDTO(pedidoRepository.save(pedido));
+    }
+
+    @Transactional(noRollbackFor = PedidoRejeitadoPorFaltaDeLimiteDeCreditoException.class)
+    public ResolverSolicitacaoCreditoResponse resolverSolicitacaoCredito(Long idPedido, ResolverSolicitacaoCreditoRequest resolverSolicitacaoCreditoRequest) {
+
+        Pedido pedido = pedidoRepository.findById(idPedido).orElseThrow(() -> new PedidoNotFoundException(idPedido));
+        Colaborador colaborador = colaboradorRepository.findById(resolverSolicitacaoCreditoRequest.idColaborador()).orElseThrow(() -> new ColaboradorNotFoundException(resolverSolicitacaoCreditoRequest.idColaborador().toString()));
+
+        if (colaborador.getTipoColaborador() != TipoColaborador.FINANCEIRO)
+            throw new ColaboradorNaoEhFinanceiroException(colaborador.getName());
+
+        if (pedido.getStatusAprovacaoCredito() != StatusAprovacaoCredito.PENDENTE)
+            throw new SolicitacaoCreditoNaoPodeSerResolvidaException("A solicitacao de credito nao pode ser resolvida pois nao esta pendente, status atual: " + pedido.getStatusAprovacaoCredito());
+
+        if (resolverSolicitacaoCreditoRequest.statusAprovacaoCredito() != StatusAprovacaoCredito.APROVADO
+        && resolverSolicitacaoCreditoRequest.statusAprovacaoCredito() != StatusAprovacaoCredito.REPROVADO)
+            throw new SolicitacaoCreditoNaoPodeSerResolvidaException("A solicitacao de credito so pode ser resolvida como APROVADO ou REPROVADO");
+
+        pedido.setColaboradorCredito(colaborador);
+        pedido.setStatusAprovacaoCredito(resolverSolicitacaoCreditoRequest.statusAprovacaoCredito());
+        pedido.setDataAtualizacaoCredito(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+
+        if (pedido.getStatusAprovacaoCredito() == StatusAprovacaoCredito.APROVADO) {
+            Cliente cliente = pedido.getCliente();
+
+            if (cliente.getLimiteDeCredito().compareTo(pedido.getValorTotal()) < 0)
+                cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().add(pedido.getValorTotal().subtract(cliente.getLimiteDeCredito())));
+
+            cliente.setLimiteDeCredito(cliente.getLimiteDeCredito().subtract(pedido.getValorTotal()));
+
+            validarPedidoNumEstadoValido(pedido);
+        }
+
+        else {
+            pedido.setStatusPedido(StatusPedido.REJEITADO);
+            devolverEstoqueItens(pedido.getItemsPedido());
+        }
+
+        return pedidoMapper.toResolverCreditoDTO(pedidoRepository.save(pedido));
     }
 
     @Transactional
@@ -466,7 +536,8 @@ public class PedidoService {
 
         devolverEstoqueItens(pedido.getItemsPedido());
 
-        if (pedido.getModalidadePagamento() == ModalidadePagamento.A_PRAZO)
+        if (pedido.getModalidadePagamento() == ModalidadePagamento.A_PRAZO
+        && pedido.getStatusAprovacaoCredito() != StatusAprovacaoCredito.PENDENTE)
             pedido.getCliente().setLimiteDeCredito(pedido.getCliente().getLimiteDeCredito().add(pedido.getValorTotal()));
 
         pedidoRepository.delete(pedido);
@@ -501,13 +572,24 @@ public class PedidoService {
         if (pedido.getStatusPedido() != StatusPedido.PENDENTE && pedido.getStatusAprovacaoDesconto() == (StatusAprovacaoDesconto.PENDENTE))
             throw new PedidoNaoPodeSerConcluidoException("O pedido nao pode ser concluido pois contem uma solicitacao de desconto pendente de autorizacao");
 
+        if (pedido.getStatusPedido() != StatusPedido.PENDENTE && pedido.getStatusAprovacaoCredito() == (StatusAprovacaoCredito.PENDENTE))
+            throw new PedidoNaoPodeSerConcluidoException("O pedido nao pode ser concluido pois contem uma solicitacao de credito pendente de autorizacao");
+
         if ((pedido.getStatusAprovacaoDesconto() == StatusAprovacaoDesconto.APROVADO
         || pedido.getStatusAprovacaoDesconto() == StatusAprovacaoDesconto.REPROVADO) 
         && pedido.getColaboradorDesconto() == null)
             throw new PedidoNaoPodeSerConcluidoException("O pedido nao pode ser concluido pois o desconto aprovado/reprovado nao possui um colaborador especificado");
 
+        if ((pedido.getStatusAprovacaoCredito() == StatusAprovacaoCredito.APROVADO
+        || pedido.getStatusAprovacaoCredito() == StatusAprovacaoCredito.REPROVADO)
+        && pedido.getColaboradorCredito() == null)
+            throw new PedidoNaoPodeSerConcluidoException("O pedido nao pode ser concluido pois a solicitacao de credito aprovada/reprovada nao possui um colaborador especificado");
+
 
         if ((pedido.getStatusAprovacaoDesconto() != StatusAprovacaoDesconto.APROVADO_AUTOMATICAMENTE && pedido.getStatusAprovacaoDesconto() != StatusAprovacaoDesconto.PENDENTE) &&
+            pedido.getStatusAprovacaoCredito() != StatusAprovacaoCredito.PENDENTE &&
+            pedido.getStatusAprovacaoCredito() != StatusAprovacaoCredito.APROVADO &&
+            pedido.getStatusPedido() == StatusPedido.PENDENTE &&
             pedido.getValorTotal().compareTo(cliente.getLimiteDeCredito()) > 0)
         {
             pedido.setStatusPedido(StatusPedido.REJEITADO);

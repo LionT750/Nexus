@@ -14,8 +14,11 @@ import com.nexus.backend.dtos.PedidoEditarRequest;
 import com.nexus.backend.dtos.PedidoFinalizarResponse;
 import com.nexus.backend.dtos.PedidoListarResponse;
 import com.nexus.backend.dtos.PedidoPorClienteRequest;
+import com.nexus.backend.dtos.ResolverSolicitacaoCreditoRequest;
+import com.nexus.backend.dtos.ResolverSolicitacaoCreditoResponse;
 import com.nexus.backend.dtos.ResolverSolicitacaoDescontoRequest;
 import com.nexus.backend.dtos.ResolverSolicitacaoDescontoResponse;
+import com.nexus.backend.dtos.SolicitacaoCreditoListarResponse;
 import com.nexus.backend.dtos.SolicitacaoDescontoListarResponse;
 import com.nexus.backend.service.PedidoService;
 
@@ -74,6 +77,11 @@ public class PedidoRestController {
         return pedidoService.listarPedidosComSolicitacaoDescontoAberta();
     }
 
+    @GetMapping("/solicitacoesCreditoEmAberto")
+    public List<SolicitacaoCreditoListarResponse> listarPedidosComSolicitacaoCreditoAberta() {
+        return pedidoService.listarPedidosComSolicitacaoCreditoAberta();
+    }
+
 
     @GetMapping("/cliente")
     public List<PedidoListarResponse> listarPedidosDoCliente(@Valid @RequestParam(required = false) Long idCliente,@Valid @RequestParam(required = false) @Email String emailCliente,@Valid @RequestParam(required = false) @CNPJ(format = CNPJ.Format.ALPHANUMERIC) String cnpjCliente) {
@@ -89,6 +97,11 @@ public class PedidoRestController {
     @PutMapping("/{id}/desconto")
     public ResolverSolicitacaoDescontoResponse resolverSolicitacaoDesconto(@PathVariable Long id, @Valid @RequestBody ResolverSolicitacaoDescontoRequest resolverSolicitacaoDescontoRequest) {
         return pedidoService.resolverSolicitacaoDesconto(id, resolverSolicitacaoDescontoRequest);
+    }
+
+    @PutMapping("/{id}/credito")
+    public ResolverSolicitacaoCreditoResponse resolverSolicitacaoCredito(@PathVariable Long id, @Valid @RequestBody ResolverSolicitacaoCreditoRequest resolverSolicitacaoCreditoRequest) {
+        return pedidoService.resolverSolicitacaoCredito(id, resolverSolicitacaoCreditoRequest);
     }
 
     @PutMapping("/{id}/finalizar")

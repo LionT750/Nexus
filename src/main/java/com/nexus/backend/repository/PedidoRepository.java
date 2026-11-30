@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.nexus.backend.entity.Pedido;
+import com.nexus.backend.enums.StatusAprovacaoCredito;
 import com.nexus.backend.enums.StatusAprovacaoDesconto;
 import com.nexus.backend.enums.StatusPedido;
 
@@ -19,6 +20,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long>{
     boolean existsByClienteIdAndStatusPedido(Long idCliente, StatusPedido statusPedido);
 
     List<Pedido> findByStatusPedidoAndStatusAprovacaoDesconto(StatusPedido statusPedido, StatusAprovacaoDesconto statusAprovacaoDesconto);
+
+    List<Pedido> findByStatusPedidoAndStatusAprovacaoCredito(StatusPedido statusPedido, StatusAprovacaoCredito statusAprovacaoCredito);
 
     List<Pedido> findByClienteCnpj(String cnpjCliente);
 
