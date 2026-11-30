@@ -6,6 +6,7 @@ public record ColaboradorDeletarResponse(
     String name,
     String cpf,
     String email,
+    String username,
     TipoColaborador tipoColaborador,
     boolean excluido   
 ) {

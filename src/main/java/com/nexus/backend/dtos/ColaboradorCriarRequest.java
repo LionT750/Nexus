@@ -12,6 +12,8 @@ public record ColaboradorCriarRequest (
     @NotBlank String name,
     @CPF @NotNull String cpf,
     @Email @NotNull String email,
+    @NotBlank String username,
+    @NotBlank String password,
     @NotNull TipoColaborador tipoColaborador
 ) {
     

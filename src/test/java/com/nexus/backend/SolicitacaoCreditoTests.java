@@ -53,35 +53,33 @@ public class SolicitacaoCreditoTests {
     void resolverSolicitacaoCreditoMustThrowWhenColaboradorIsNotFinanceiro() {
 
         ResolverSolicitacaoCreditoRequest fixtureResolucao = new ResolverSolicitacaoCreditoRequest(
-            4L,
             StatusAprovacaoCredito.APROVADO);
 
-        Colaborador gerente = Colaborador.builder().id(4L).name("Marcos Antunes")
+        Colaborador gerente = Colaborador.builder().id(4L).name("Marcos Antunes").username("marcos.antunes")
             .tipoColaborador(TipoColaborador.GERENTE).build();
 
         when(pedidoRepository.findById(9L)).thenReturn(Optional.of(new Pedido()));
-        when(colaboradorRepository.findById(4L)).thenReturn(Optional.of(gerente));
+        when(colaboradorRepository.findByUsername("marcos.antunes")).thenReturn(Optional.of(gerente));
 
         assertThrows(ColaboradorNaoEhFinanceiroException.class,
-            () -> pedidoService.resolverSolicitacaoCredito(9L, fixtureResolucao));
+            () -> pedidoService.resolverSolicitacaoCredito(9L, "marcos.antunes", fixtureResolucao));
     }
 
     @Test
     void resolverSolicitacaoCreditoReprovadoMustCancelPedido() {
 
         ResolverSolicitacaoCreditoRequest fixtureResolucao = new ResolverSolicitacaoCreditoRequest(
-            4L,
             StatusAprovacaoCredito.REPROVADO);
 
-        Colaborador financeiro = Colaborador.builder().id(4L).name("Juliana Prado")
+        Colaborador financeiro = Colaborador.builder().id(4L).name("Juliana Prado").username("juliana.prado")
             .tipoColaborador(TipoColaborador.FINANCEIRO).build();
         Cliente cliente = Cliente.builder().id(1L).limiteDeCredito(new BigDecimal("1000.00")).build();
         Pedido pedidoFixture = pedidoComCreditoPendente(cliente);
 
         when(pedidoRepository.findById(9L)).thenReturn(Optional.of(pedidoFixture));
-        when(colaboradorRepository.findById(4L)).thenReturn(Optional.of(financeiro));
+        when(colaboradorRepository.findByUsername("juliana.prado")).thenReturn(Optional.of(financeiro));
 
-        pedidoService.resolverSolicitacaoCredito(9L, fixtureResolucao);
+        pedidoService.resolverSolicitacaoCredito(9L, "juliana.prado", fixtureResolucao);
 
         assertEquals(StatusPedido.REJEITADO, pedidoFixture.getStatusPedido());
         assertEquals(StatusAprovacaoCredito.REPROVADO, pedidoFixture.getStatusAprovacaoCredito());
@@ -92,19 +90,18 @@ public class SolicitacaoCreditoTests {
     void resolverSolicitacaoCreditoAprovadoMustRaiseLimiteAndReserveValor() {
 
         ResolverSolicitacaoCreditoRequest fixtureResolucao = new ResolverSolicitacaoCreditoRequest(
-            4L,
             StatusAprovacaoCredito.APROVADO);
 
-        Colaborador financeiro = Colaborador.builder().id(4L).name("Juliana Prado")
+        Colaborador financeiro = Colaborador.builder().id(4L).name("Juliana Prado").username("juliana.prado")
             .tipoColaborador(TipoColaborador.FINANCEIRO).build();
         Cliente cliente = Cliente.builder().id(1L).limiteDeCredito(new BigDecimal("1000.00")).build();
         Pedido pedidoFixture = pedidoComCreditoPendente(cliente);
 
         when(pedidoRepository.findById(9L)).thenReturn(Optional.of(pedidoFixture));
-        when(colaboradorRepository.findById(4L)).thenReturn(Optional.of(financeiro));
+        when(colaboradorRepository.findByUsername("juliana.prado")).thenReturn(Optional.of(financeiro));
         when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
 
-        pedidoService.resolverSolicitacaoCredito(9L, fixtureResolucao);
+        pedidoService.resolverSolicitacaoCredito(9L, "juliana.prado", fixtureResolucao);
 
         assertEquals(StatusPedido.PENDENTE, pedidoFixture.getStatusPedido());
         assertEquals(StatusAprovacaoCredito.APROVADO, pedidoFixture.getStatusAprovacaoCredito());
@@ -115,19 +112,18 @@ public class SolicitacaoCreditoTests {
     void resolverSolicitacaoCreditoMustThrowWhenNotPending() {
 
         ResolverSolicitacaoCreditoRequest fixtureResolucao = new ResolverSolicitacaoCreditoRequest(
-            4L,
             StatusAprovacaoCredito.APROVADO);
 
-        Colaborador financeiro = Colaborador.builder().id(4L).name("Juliana Prado")
+        Colaborador financeiro = Colaborador.builder().id(4L).name("Juliana Prado").username("juliana.prado")
             .tipoColaborador(TipoColaborador.FINANCEIRO).build();
         Pedido pedidoFixture = new Pedido();
         pedidoFixture.setStatusAprovacaoCredito(StatusAprovacaoCredito.REPROVADO);
 
         when(pedidoRepository.findById(9L)).thenReturn(Optional.of(pedidoFixture));
-        when(colaboradorRepository.findById(4L)).thenReturn(Optional.of(financeiro));
+        when(colaboradorRepository.findByUsername("juliana.prado")).thenReturn(Optional.of(financeiro));
 
         assertThrows(SolicitacaoCreditoNaoPodeSerResolvidaException.class,
-            () -> pedidoService.resolverSolicitacaoCredito(9L, fixtureResolucao));
+            () -> pedidoService.resolverSolicitacaoCredito(9L, "juliana.prado", fixtureResolucao));
     }
 
     private Pedido pedidoComCreditoPendente(Cliente cliente) {

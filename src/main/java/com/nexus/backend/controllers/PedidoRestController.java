@@ -25,6 +25,7 @@ import com.nexus.backend.service.PedidoService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.http.HttpStatus;
@@ -95,13 +96,13 @@ public class PedidoRestController {
     }
 
     @PutMapping("/{id}/desconto")
-    public ResolverSolicitacaoDescontoResponse resolverSolicitacaoDesconto(@PathVariable Long id, @Valid @RequestBody ResolverSolicitacaoDescontoRequest resolverSolicitacaoDescontoRequest) {
-        return pedidoService.resolverSolicitacaoDesconto(id, resolverSolicitacaoDescontoRequest);
+    public ResolverSolicitacaoDescontoResponse resolverSolicitacaoDesconto(@PathVariable Long id, @Valid @RequestBody ResolverSolicitacaoDescontoRequest resolverSolicitacaoDescontoRequest, Authentication authentication) {
+        return pedidoService.resolverSolicitacaoDesconto(id, authentication.getName(), resolverSolicitacaoDescontoRequest);
     }
 
     @PutMapping("/{id}/credito")
-    public ResolverSolicitacaoCreditoResponse resolverSolicitacaoCredito(@PathVariable Long id, @Valid @RequestBody ResolverSolicitacaoCreditoRequest resolverSolicitacaoCreditoRequest) {
-        return pedidoService.resolverSolicitacaoCredito(id, resolverSolicitacaoCreditoRequest);
+    public ResolverSolicitacaoCreditoResponse resolverSolicitacaoCredito(@PathVariable Long id, @Valid @RequestBody ResolverSolicitacaoCreditoRequest resolverSolicitacaoCreditoRequest, Authentication authentication) {
+        return pedidoService.resolverSolicitacaoCredito(id, authentication.getName(), resolverSolicitacaoCreditoRequest);
     }
 
     @PutMapping("/{id}/finalizar")

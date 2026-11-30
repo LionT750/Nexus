@@ -16,7 +16,11 @@ public interface ColaboradorRepository extends JpaRepository<Colaborador, Long>{
 
     boolean existsByEmail(String email);
 
+    boolean existsByUsername(String username);
+
     Optional<Colaborador> findByName(String name);
+
+    Optional<Colaborador> findByUsername(String username);
 
     @Query(value = "select * from colaborador where name = :name and excluido = true", nativeQuery = true)
     Optional<Colaborador> findDesativadoByName(@Param("name") String name);

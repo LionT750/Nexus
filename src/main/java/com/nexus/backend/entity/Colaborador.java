@@ -45,6 +45,12 @@ public class Colaborador {
     @Email
     private String email;
 
+    @Column (nullable = false, unique = true)
+    private String username;
+
+    @Column (nullable = false)
+    private String password;
+
     @Enumerated(EnumType.STRING)
     private TipoColaborador tipoColaborador;
 

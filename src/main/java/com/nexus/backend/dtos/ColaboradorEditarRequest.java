@@ -10,6 +10,8 @@ public record ColaboradorEditarRequest(
     String name,
     @CPF String cpf,
     @Email String email,
+    String username,
+    String password,
     TipoColaborador tipoColaborador
 ) {
     

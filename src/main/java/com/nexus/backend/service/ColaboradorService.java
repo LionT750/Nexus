@@ -19,17 +19,20 @@ import com.nexus.backend.exceptions.ColaboradorDesativadoException;
 import com.nexus.backend.exceptions.ColaboradorNotFoundException;
 import com.nexus.backend.exceptions.CpfJaCadastradoOutroColaboradorException;
 import com.nexus.backend.exceptions.EmailJaCadastradoOutroColaboradorException;
+import com.nexus.backend.exceptions.UsernameJaCadastradoException;
 import com.nexus.backend.mappers.ColaboradorMapper;
 import com.nexus.backend.repository.ColaboradorRepository;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @RequiredArgsConstructor 
 @Service
 public class ColaboradorService {
     private final ColaboradorRepository colaboradorRepository;
     private final ColaboradorMapper colaboradorMapper;
+    private final PasswordEncoder passwordEncoder;
 
     public ColaboradorCriarResponse criar(ColaboradorCriarRequest novoColaborador) {
 
@@ -47,7 +50,11 @@ public class ColaboradorService {
         if (colaboradorRepository.existsByEmail(novoColaborador.email()))
             throw new EmailJaCadastradoOutroColaboradorException(novoColaborador.email());
 
+        if (colaboradorRepository.existsByUsername(novoColaborador.username()))
+            throw new UsernameJaCadastradoException(novoColaborador.username());
+
         Colaborador colaborador = colaboradorMapper.toEntity(novoColaborador);
+        colaborador.setPassword(passwordEncoder.encode(novoColaborador.password()));
         Colaborador persistedColaborador = colaboradorRepository.save(colaborador);
         return colaboradorMapper.toDTO(persistedColaborador);
         
@@ -70,7 +77,14 @@ public class ColaboradorService {
         if (dto.email() != null && !Objects.equals(colaborador.getEmail(), dto.email()) && colaboradorRepository.existsByEmail(dto.email()))
             throw new EmailJaCadastradoOutroColaboradorException(dto.email());
 
+        if (dto.username() != null && !Objects.equals(colaborador.getUsername(), dto.username()) && colaboradorRepository.existsByUsername(dto.username()))
+            throw new UsernameJaCadastradoException(dto.username());
+
         colaboradorMapper.editarEntity(dto, colaborador);
+
+        if (dto.password() != null)
+            colaborador.setPassword(passwordEncoder.encode(dto.password()));
+
         colaboradorRepository.save(colaborador);
         
         return colaboradorMapper.toEditarDTO(colaborador);

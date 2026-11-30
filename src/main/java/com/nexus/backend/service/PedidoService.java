@@ -311,10 +311,10 @@ public class PedidoService {
     }
 
     @Transactional(noRollbackFor = PedidoRejeitadoPorFaltaDeLimiteDeCreditoException.class)
-    public ResolverSolicitacaoDescontoResponse resolverSolicitacaoDesconto(Long idPedido, ResolverSolicitacaoDescontoRequest resolverSolicitacaoDescontoRequest) {
+    public ResolverSolicitacaoDescontoResponse resolverSolicitacaoDesconto(Long idPedido, String usernameColaborador, ResolverSolicitacaoDescontoRequest resolverSolicitacaoDescontoRequest) {
 
         Pedido pedido = pedidoRepository.findById(idPedido).orElseThrow(() -> new PedidoNotFoundException(idPedido));
-        Colaborador colaborador = colaboradorRepository.findById(resolverSolicitacaoDescontoRequest.idColaborador()).orElseThrow(() -> new ColaboradorNotFoundException(resolverSolicitacaoDescontoRequest.idColaborador().toString()));
+        Colaborador colaborador = colaboradorRepository.findByUsername(usernameColaborador).orElseThrow(() -> new ColaboradorNotFoundException(usernameColaborador));
 
         if (colaborador.getTipoColaborador() != TipoColaborador.GERENTE)
             throw new ColaboradorNaoEhGerenteException(colaborador.getName());
@@ -360,10 +360,10 @@ public class PedidoService {
     }
 
     @Transactional(noRollbackFor = PedidoRejeitadoPorFaltaDeLimiteDeCreditoException.class)
-    public ResolverSolicitacaoCreditoResponse resolverSolicitacaoCredito(Long idPedido, ResolverSolicitacaoCreditoRequest resolverSolicitacaoCreditoRequest) {
+    public ResolverSolicitacaoCreditoResponse resolverSolicitacaoCredito(Long idPedido, String usernameColaborador, ResolverSolicitacaoCreditoRequest resolverSolicitacaoCreditoRequest) {
 
         Pedido pedido = pedidoRepository.findById(idPedido).orElseThrow(() -> new PedidoNotFoundException(idPedido));
-        Colaborador colaborador = colaboradorRepository.findById(resolverSolicitacaoCreditoRequest.idColaborador()).orElseThrow(() -> new ColaboradorNotFoundException(resolverSolicitacaoCreditoRequest.idColaborador().toString()));
+        Colaborador colaborador = colaboradorRepository.findByUsername(usernameColaborador).orElseThrow(() -> new ColaboradorNotFoundException(usernameColaborador));
 
         if (colaborador.getTipoColaborador() != TipoColaborador.FINANCEIRO)
             throw new ColaboradorNaoEhFinanceiroException(colaborador.getName());

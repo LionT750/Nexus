@@ -22,6 +22,7 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 public interface ColaboradorMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "password", ignore = true)
     Colaborador toEntity(ColaboradorCriarRequest dto);
     
     ColaboradorCriarResponse toDTO(Colaborador colaborador);
@@ -32,6 +33,7 @@ public interface ColaboradorMapper {
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping (target = "id", ignore = true)
+    @Mapping (target = "password", ignore = true)
     void editarEntity(ColaboradorEditarRequest dto, @MappingTarget Colaborador entity);
 
     @Mapping (target = "excluido", constant = "true")
