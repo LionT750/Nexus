@@ -17,6 +17,7 @@ import com.nexus.backend.entity.ItemPedido;
 import com.nexus.backend.entity.Produto;
 import com.nexus.backend.enums.StatusPedido;
 import com.nexus.backend.enums.StatusProduto;
+import com.nexus.backend.exceptions.ProdutoJaCadastradoException;
 import com.nexus.backend.exceptions.ProdutoNotFoundException;
 import com.nexus.backend.exceptions.ProdutoPossuiPedidosEmAbertoException;
 import com.nexus.backend.exceptions.QuantidadeMinimaParaAdicionarException;
@@ -38,6 +39,9 @@ public class ProdutoService {
 
 
     public ProdutoCriarResponse criar(ProdutoCriarRequest novoProduto) {
+        if (produtoRepository.existsByNome(novoProduto.nome()))
+            throw new ProdutoJaCadastradoException(novoProduto.nome());
+
         Produto Produto = produtoMapper.toEntity(novoProduto);
         if (Produto.getStatusProduto() == null)
             Produto.setStatusProduto(StatusProduto.DISPONIVEL);
@@ -80,6 +84,9 @@ public class ProdutoService {
 
     public ProdutoEditarResponse editar(Long idProduto, ProdutoEditarRequest dto) {
         Produto produto = produtoRepository.findById(idProduto).orElseThrow(() -> new ProdutoNotFoundException(idProduto));
+
+        if (produtoRepository.existsByNomeAndIdNot(dto.nome(), idProduto))
+            throw new ProdutoJaCadastradoException(dto.nome());
 
         produtoMapper.editarEntity(dto, produto);
         produtoRepository.save(produto);

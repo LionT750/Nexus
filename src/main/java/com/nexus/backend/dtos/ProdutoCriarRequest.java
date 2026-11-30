@@ -2,11 +2,11 @@ package com.nexus.backend.dtos;
 
 import java.math.BigDecimal;
 
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 public record ProdutoCriarRequest(
-    @NotNull @NotEmpty String nome,
+    @NotBlank String nome,
     String descricao,
     @NotNull Long estoque,
     @NotNull BigDecimal precoVenda,

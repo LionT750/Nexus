@@ -15,7 +15,7 @@ import jakarta.validation.constraints.NotNull;
 
 public record ClienteCriarRequest(
     @NotBlank @Length(min= 3, max=60) String name,
-    String telefone,
+    @NotBlank String telefone,
     @CNPJ(format = CNPJ.Format.ALPHANUMERIC) @NotNull String cnpj,
     @Email @NotNull @NotEmpty String email,
     @DecimalMin("0.0")BigDecimal limiteDeCredito,

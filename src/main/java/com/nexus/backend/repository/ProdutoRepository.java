@@ -12,6 +12,10 @@ import com.nexus.backend.entity.Produto;
 
 public interface ProdutoRepository extends JpaRepository<Produto, Long>{
 
+    boolean existsByNome(String nome);
+
+    boolean existsByNomeAndIdNot(String nome, Long id);
+
     @Query(value = "select * from produto where excluido = true", nativeQuery = true)
     List<Produto> findDesativados();
 

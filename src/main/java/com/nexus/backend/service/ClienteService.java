@@ -63,6 +63,10 @@ public class ClienteService {
         
     }
 
+    public List<ClienteListarResponse> listarDesativados() {
+        return clienteMapper.toDTO(clienteRepository.findDesativados());
+    }
+
     public List<ClienteListarResponse> listar(){
         List<Cliente> clientes = clienteRepository.findAll();
         return clienteMapper.toDTO(clientes);

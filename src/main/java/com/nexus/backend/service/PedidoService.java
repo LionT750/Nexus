@@ -41,6 +41,7 @@ import com.nexus.backend.enums.ModalidadePagamento;
 import com.nexus.backend.enums.StatusAprovacaoCredito;
 import com.nexus.backend.enums.StatusAprovacaoDesconto;
 import com.nexus.backend.enums.StatusPedido;
+import com.nexus.backend.enums.StatusProduto;
 import com.nexus.backend.enums.TipoColaborador;
 import com.nexus.backend.exceptions.AluguelMustHaveAdataVencimentoException;
 import com.nexus.backend.exceptions.AluguelNaoPodeSerDevolvidoException;
@@ -57,8 +58,10 @@ import com.nexus.backend.exceptions.PedidoNaoPodeSerConcluidoException;
 import com.nexus.backend.exceptions.PedidoNaoPodeSerDeletadoException;
 import com.nexus.backend.exceptions.PedidoNaoPodeSerFinalizadoException;
 import com.nexus.backend.exceptions.PedidoNotFoundException;
+import com.nexus.backend.exceptions.PedidoSemItensException;
 import com.nexus.backend.exceptions.PedidoVencidoNaoPodeSerDeletadoException;
 import com.nexus.backend.exceptions.PedidoVencidoNaoPodeSerEditadoException;
+import com.nexus.backend.exceptions.ProdutoIndisponivelException;
 import com.nexus.backend.exceptions.SolicitacaoCreditoNaoPodeSerResolvidaException;
 import com.nexus.backend.exceptions.SolicitacaoDescontoNaoPodeSerResolvidaException;
 import com.nexus.backend.mappers.PedidoMapper;
@@ -192,7 +195,7 @@ public class PedidoService {
 
            if (dto.itensPedido() != null) {
                if (dto.itensPedido().isEmpty())
-                   throw new NoValidProdutosForThisPedidoException();
+                   throw new PedidoSemItensException();
 
                devolverEstoqueItens(pedido.getItemsPedido());
 
@@ -470,6 +473,9 @@ public class PedidoService {
              
                 Produto produto = produtosPorId.get(i.codigoIdProduto());
 
+                if (produto.getStatusProduto() != StatusProduto.DISPONIVEL)
+                    throw new ProdutoIndisponivelException(produto.getNome(), produto.getStatusProduto());
+
                 produto.baixarEstoque(i.quantidade());
                 ItemPedido item = new ItemPedido();
                 item.setPedido(pedido);
@@ -507,6 +513,9 @@ public class PedidoService {
             for (ItemPedidoCriarRequest i : novoPedido.itensPedido()) {
              
                 Produto produto = produtosPorId.get(i.codigoIdProduto());
+
+                if (produto.getStatusProduto() != StatusProduto.DISPONIVEL)
+                    throw new ProdutoIndisponivelException(produto.getNome(), produto.getStatusProduto());
 
                 produto.baixarEstoque(i.quantidade());
                 ItemPedido item = new ItemPedido();
@@ -639,11 +648,11 @@ public class PedidoService {
 
     public BigDecimal gerarDescontoSolicitadoBaseadoClassificacaoCliente(BigDecimal descontoSolicitado, Cliente cliente) {
 
-        if (descontoSolicitado.compareTo(new BigDecimal(0.1)) < 0)
+        if (descontoSolicitado.compareTo(new BigDecimal("0.10")) < 0)
             return descontoSolicitado;
 
         else
-            return cliente.getClassificacao() == ClienteClassificao.VIP ? descontoSolicitado : new BigDecimal(0.1);
+            return cliente.getClassificacao() == ClienteClassificao.VIP ? descontoSolicitado : new BigDecimal("0.10");
 
     }
 

@@ -45,6 +45,11 @@ public class ClienteRestController {
         return clienteService.listar();
     }
 
+    @GetMapping("/desativados")
+    public List<ClienteListarResponse> listarDesativados() {
+        return clienteService.listarDesativados();
+    }
+
     @PutMapping("/{id}/editar")
     public ClienteEditarResponse editar(@PathVariable Long id, @Valid @RequestBody ClienteEditarRequest clienteEditarRequest) {
         return clienteService.editar(id, clienteEditarRequest);

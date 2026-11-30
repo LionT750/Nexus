@@ -13,6 +13,7 @@ import com.nexus.backend.dtos.ColaboradorReativarResponse;
 import com.nexus.backend.service.ColaboradorService;
 
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -44,6 +45,11 @@ public class ColaboradorRestController {
     public List<ColaboradorListarResponse> listarColaboradores() {
         return colaboradorService.listar();
     }
+
+    @GetMapping("/desativados")
+    public List<ColaboradorListarResponse> listarDesativados() {
+        return colaboradorService.listarDesativados();
+    }
     
     @PutMapping("/{id}/editar")
     public ColaboradorEditarResponse editar(@PathVariable Long id, @Valid @RequestBody ColaboradorEditarRequest colaboradorEditarRequest) {
@@ -51,8 +57,8 @@ public class ColaboradorRestController {
     }
 
     @DeleteMapping("/{id}")
-    public ColaboradorDeletarResponse deletar(@PathVariable Long id) {
-        return colaboradorService.deletar(id);
+    public ColaboradorDeletarResponse deletar(@PathVariable Long id, Authentication authentication) {
+        return colaboradorService.deletar(id, authentication.getName());
     }
 
     @PutMapping("/{id}/reativar")

@@ -1,5 +1,6 @@
 package com.nexus.backend.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,6 +23,9 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long>{
 
     @Query(value = "select * from cliente where email = :email and excluido = true", nativeQuery = true)
     Optional<Cliente> findDesativadoByEmail(@Param("email") String email);
+
+    @Query(value = "select * from cliente where excluido = true", nativeQuery = true)
+    List<Cliente> findDesativados();
 
     @Query(value = "select * from cliente where id = :id", nativeQuery = true)
     Optional<Cliente> findByIdIncludingDeleted(@Param("id") Long id);

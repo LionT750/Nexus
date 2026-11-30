@@ -6,7 +6,7 @@ import org.springframework.web.ErrorResponseException;
 public class NoValidProdutosForThisPedidoException extends ErrorResponseException {
     
     public NoValidProdutosForThisPedidoException() {
-        super(HttpStatus.BAD_REQUEST);
+        super(HttpStatus.NOT_FOUND);
         setDetail("Nao foram encontrados produtos para os codigos informados no pedido");
     }
 }

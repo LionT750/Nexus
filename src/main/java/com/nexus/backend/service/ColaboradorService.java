@@ -3,6 +3,7 @@ package com.nexus.backend.service;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 import org.springframework.stereotype.Service;
 
@@ -14,11 +15,14 @@ import com.nexus.backend.dtos.ColaboradorEditarResponse;
 import com.nexus.backend.dtos.ColaboradorListarResponse;
 import com.nexus.backend.dtos.ColaboradorReativarResponse;
 import com.nexus.backend.entity.Colaborador;
+import com.nexus.backend.enums.TipoColaborador;
 import com.nexus.backend.exceptions.ColaboradorAlreadyCadastradoException;
 import com.nexus.backend.exceptions.ColaboradorDesativadoException;
+import com.nexus.backend.exceptions.ColaboradorNaoPodeDesativarASiMesmoException;
 import com.nexus.backend.exceptions.ColaboradorNotFoundException;
 import com.nexus.backend.exceptions.CpfJaCadastradoOutroColaboradorException;
 import com.nexus.backend.exceptions.EmailJaCadastradoOutroColaboradorException;
+import com.nexus.backend.exceptions.UltimoGerenteException;
 import com.nexus.backend.exceptions.UsernameJaCadastradoException;
 import com.nexus.backend.mappers.ColaboradorMapper;
 import com.nexus.backend.repository.ColaboradorRepository;
@@ -57,6 +61,10 @@ public class ColaboradorService {
         if (colaboradorRepository.existsByEmail(novoColaborador.email()))
             throw new EmailJaCadastradoOutroColaboradorException(novoColaborador.email());
 
+        Optional<Colaborador> colaboradorDesativadoPorUsername = colaboradorRepository.findDesativadoByUsername(novoColaborador.username());
+        if (colaboradorDesativadoPorUsername.isPresent())
+            throw new ColaboradorDesativadoException(colaboradorDesativadoPorUsername.get().getId());
+
         if (colaboradorRepository.existsByUsername(novoColaborador.username()))
             throw new UsernameJaCadastradoException(novoColaborador.username());
 
@@ -67,6 +75,10 @@ public class ColaboradorService {
         
     }
 
+    public List<ColaboradorListarResponse> listarDesativados() {
+        return colaboradorMapper.toDTO(colaboradorRepository.findDesativados());
+    }
+
     public List<ColaboradorListarResponse> listar(){
         List<Colaborador> colaboradores = colaboradorRepository.findAll();
         return colaboradorMapper.toDTO(colaboradores);
@@ -74,6 +86,16 @@ public class ColaboradorService {
 
     public ColaboradorEditarResponse editar(Long idColaborador, ColaboradorEditarRequest dto) {
         Colaborador colaborador = colaboradorRepository.findById(idColaborador).orElseThrow(() -> new ColaboradorNotFoundException(idColaborador));
+
+        if (colaborador.getTipoColaborador() == TipoColaborador.GERENTE
+                && dto.tipoColaborador() != null
+                && dto.tipoColaborador() != TipoColaborador.GERENTE
+                && ehUltimoGerenteAtivo())
+            throw new UltimoGerenteException();
+
+        validarCampoUnicoNaoPertenceADesativado(dto.name(), colaborador.getName(), colaboradorRepository::findDesativadoByName);
+        validarCampoUnicoNaoPertenceADesativado(dto.email(), colaborador.getEmail(), colaboradorRepository::findDesativadoByEmail);
+        validarCampoUnicoNaoPertenceADesativado(dto.username(), colaborador.getUsername(), colaboradorRepository::findDesativadoByUsername);
 
         if (dto.name() != null && !Objects.equals(colaborador.getName(), dto.name()) && colaboradorRepository.existsByName(dto.name()))
             throw new ColaboradorAlreadyCadastradoException(dto.name());
@@ -98,8 +120,14 @@ public class ColaboradorService {
     }
 
     @Transactional 
-    public ColaboradorDeletarResponse deletar(Long idColaborador) {
+    public ColaboradorDeletarResponse deletar(Long idColaborador, String usernameLogado) {
         Colaborador colaborador = colaboradorRepository.findById(idColaborador).orElseThrow(() -> new ColaboradorNotFoundException(idColaborador));
+
+        if (colaborador.getUsername().equals(usernameLogado))
+            throw new ColaboradorNaoPodeDesativarASiMesmoException();
+
+        if (colaborador.getTipoColaborador() == TipoColaborador.GERENTE && ehUltimoGerenteAtivo())
+            throw new UltimoGerenteException();
 
         colaboradorRepository.delete(colaborador);
         
@@ -113,6 +141,19 @@ public class ColaboradorService {
         colaboradorRepository.reativar(idColaborador);
 
         return colaboradorMapper.toReativarDTO(colaborador);
+    }
+
+    private boolean ehUltimoGerenteAtivo() {
+        return colaboradorRepository.countByTipoColaborador(TipoColaborador.GERENTE) <= 1;
+    }
+
+    private void validarCampoUnicoNaoPertenceADesativado(String valorNovo, String valorAtual, Function<String, Optional<Colaborador>> buscarDesativado) {
+        if (valorNovo == null || Objects.equals(valorNovo, valorAtual))
+            return;
+
+        Optional<Colaborador> desativado = buscarDesativado.apply(valorNovo);
+        if (desativado.isPresent())
+            throw new ColaboradorDesativadoException(desativado.get().getId());
     }
   
 }

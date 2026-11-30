@@ -39,7 +39,6 @@ public interface ProdutoMapper {
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "estoque", ignore = true)
-    @Mapping(target = "statusProduto", ignore = true)
     void editarEntity(ProdutoEditarRequest dto, @MappingTarget Produto entity);
 
     @Mapping(target = "excluido", constant = "true")
